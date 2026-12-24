@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #17334f;
+  --color-ink-800: #142d46;
+  --color-ink-900: #102438;
+  --color-paper: #f7f0e4;
+  --color-paper-50: #fbf8f2;
+  --color-line: #e2d8c7;
+  --color-muted: #586576;
+  --color-poppy: #ee573f;
+  --color-poppy-600: #dc4630;
+  --color-poppy-700: #b93a26;
+  --color-gold: #f1c95e;
+  --color-berry: #d71950;
+  --color-success: #2f7d55;
+
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-grotesk), ui-monospace, monospace;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-left {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes slide-right {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--color-paper-50);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-gold) 60%, transparent);
+}
+
+:focus-visible {
+  outline-color: var(--color-poppy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
