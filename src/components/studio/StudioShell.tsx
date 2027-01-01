@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { BookImage, Images, Lightbulb, LogIn, Sparkles, Store } from "lucide-react";
+import { BookImage, Images, Lightbulb, LogIn, Palette, Sparkles, Store } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { getQuota } from "@/services/studio";
 import { ButtonLink } from "@/components/ui/Button";
@@ -26,6 +26,7 @@ const nav = [
   { href: "/studio", label: "Create", icon: Sparkles },
   { href: "/studio/library", label: "Library", icon: Images },
   { href: "/studio/inspiration", label: "Inspiration", icon: Lightbulb },
+  { href: "/studio/brand", label: "Brand kit", icon: Palette },
 ];
 
 export function StudioShell({ children }: { children: React.ReactNode }) {

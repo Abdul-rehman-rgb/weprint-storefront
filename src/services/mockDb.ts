@@ -3,13 +3,14 @@
  * Nothing outside src/services may import this file.
  */
 import { defaultSettings, getStudioProduct, palettes, requestSize } from "@/lib/studio";
-import type { Collection, Design, Generation, GenerateSettings, SampleSpec, StudioImage } from "@/types/studio";
+import type { BrandKit, Collection, Design, Generation, GenerateSettings, SampleSpec, StudioImage } from "@/types/studio";
 
 export type MockDb = {
   generations: Generation[];
   images: StudioImage[];
   collections: Collection[];
   designs: Design[];
+  brandKits?: BrandKit[];
   usedToday: number;
   usedDay: string;
 };
@@ -152,6 +153,8 @@ export function db(): MockDb {
   } catch {
     cache = seedDb();
   }
+  // keep the first seed, so ids survive a page reload
+  if (!localStorage.getItem(KEY)) save();
   if (cache.usedDay !== today()) {
     cache.usedDay = today();
     cache.usedToday = 0;

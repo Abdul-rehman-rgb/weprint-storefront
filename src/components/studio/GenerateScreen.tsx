@@ -49,6 +49,7 @@ import { Input, Select, Textarea } from "@/components/ui/Field";
 import { Chip, ErrorBox, EmptyState, Hint, Section, Segmented, Slider, Spinner, toast } from "./controls";
 import { gridClass, ImageTile, SkeletonTile, usePref } from "./ImageTile";
 import { ImagePicker } from "./ImagePicker";
+import { listBrandKits } from "@/services/brand";
 import { SampleArt } from "./SampleArt";
 import { qk } from "./StudioShell";
 
@@ -64,7 +65,7 @@ export function GenerateScreen() {
       ...base,
       prompt: params.get("prompt") ?? "",
       style: (params.get("style") as GenerateSettings["style"]) ?? base.style,
-      paletteId: params.get("palette") ?? base.paletteId,
+      paletteId: palettes.some((p) => p.id === params.get("palette")) ? params.get("palette") : base.paletteId,
       references: params.get("ref") ? [params.get("ref")!] : [],
     };
   });
@@ -73,6 +74,15 @@ export function GenerateScreen() {
   const [error, setError] = useState<StudioError | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const recreate = params.get("recreate");
+  const brandParam = params.get("palette")?.startsWith("brand:") ? params.get("palette")!.slice(6) : null;
+
+  useEffect(() => {
+    if (!brandParam) return;
+    listBrandKits().then((kits) => {
+      const k = kits.find((x) => x.id === brandParam);
+      if (k) setS((cur) => ({ ...cur, paletteId: null, customPalette: k.colors }));
+    });
+  }, [brandParam]);
 
   useEffect(() => {
     if (!recreate) return;
@@ -199,6 +209,7 @@ export function GenerateScreen() {
 // ——— Settings panel
 
 function SettingsPanel({ s, setS }: { s: GenerateSettings; setS: (s: GenerateSettings) => void }) {
+  const kits = useQuery({ queryKey: ["brand-kits"], queryFn: listBrandKits });
   const set = <K extends keyof GenerateSettings>(k: K, v: GenerateSettings[K]) => setS({ ...s, [k]: v });
   const product = getStudioProduct(s.product);
   const size = requestSize(s);
@@ -265,6 +276,39 @@ function SettingsPanel({ s, setS }: { s: GenerateSettings; setS: (s: GenerateSet
               </span>
             </PaletteButton>
           ))}
+        </div>
+        <div>
+          <p className="mb-1.5 text-[12.5px] font-semibold text-ink">Brand kits</p>
+          {kits.data?.length ? (
+            <div className="flex flex-wrap gap-1.5">
+              {kits.data.map((k) => {
+                const on = !s.paletteId && s.customPalette.join() === k.colors.join();
+                return (
+                  <button
+                    key={k.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setS({ ...s, paletteId: null, customPalette: k.colors })}
+                    className={clsx("flex h-8 items-center gap-2 rounded-md border bg-white pl-1 pr-2.5 text-[12.5px] font-medium text-ink", on ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink/40")}
+                  >
+                    <span className="flex h-6 w-10 overflow-hidden rounded">
+                      {k.colors.map((c) => (
+                        <span key={c} className="flex-1" style={{ background: c }} />
+                      ))}
+                    </span>
+                    {k.name}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-[12.5px] text-muted">
+              <Link href="/studio/brand" className="font-semibold text-ink underline underline-offset-2">
+                Make a brand kit
+              </Link>{" "}
+              from your website.
+            </p>
+          )}
         </div>
         <div>
           <p className="mb-1.5 text-[12.5px] font-semibold text-ink">Custom colours</p>

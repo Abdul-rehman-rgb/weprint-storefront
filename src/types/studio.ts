@@ -185,3 +185,25 @@ export type AiUsageSummary = {
   byType: { type: JobType; count: number }[];
   customers: AiUsageRow[];
 };
+
+/** Brand kit read from a customer's public website. Backend: weeks 14 to 15. */
+export type BrandKit = {
+  id: string;
+  name: string;
+  website: string;
+  colors: string[];
+  fonts: { heading: TextLayer["fontFamily"]; body: TextLayer["fontFamily"] };
+  logo: { imageId: string; widthPx: number; heightPx: number; vector: boolean };
+  createdAt: string;
+};
+
+export type PrintCheckLevel = "fail" | "warn" | "info" | "pass";
+export type PrintCheckFix =
+  | { kind: "fill"; layerId: string }
+  | { kind: "moveInside"; layerId: string }
+  | { kind: "minSize"; layerId: string; fontSize: number }
+  | { kind: "upscale"; imageId: string };
+export type PrintCheck = { id: string; level: PrintCheckLevel; title: string; detail: string; fix?: PrintCheckFix };
+
+/** Result of splitting an uploaded image into editable parts. Backend: weeks 16 to 17. */
+export type LayerSplit = { design: Design; found: string[] };

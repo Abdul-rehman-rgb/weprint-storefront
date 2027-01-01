@@ -16,6 +16,8 @@ import {
   FolderPlus,
   Heart,
   ImageIcon,
+  Layers,
+  LayoutGrid,
   Paintbrush,
   RotateCcw,
   Shuffle,
@@ -24,8 +26,9 @@ import {
 import { aspectLabel, aspects, getStudioProduct, qualityLabel, studioProducts } from "@/lib/studio";
 import { addToCollection, createCollection, deleteImages, getImage, listCollections, toggleFavorite } from "@/services/library";
 import { reframe, remix, removeBackground, StudioError, upscale } from "@/services/studio";
-import { createDesign } from "@/services/designs";
-import type { Aspect, Resolution, StudioImage, StudioProductId } from "@/types/studio";
+import { createDesign, createDesignSet, splitIntoLayers } from "@/services/designs";
+import { listBrandKits } from "@/services/brand";
+import type { Aspect, Design, LayerSplit, Resolution, StudioImage, StudioProductId } from "@/types/studio";
 import { Button } from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { ErrorBox, Hint, Segmented, Slider, Spinner, toast } from "./controls";
@@ -35,7 +38,7 @@ import { SampleArt } from "./SampleArt";
 import { StudioDialog } from "./StudioDialog";
 import { qk } from "./StudioShell";
 
-type DialogId = "remix" | "upscale" | "reframe" | "download" | "collection" | "report" | "delete" | "product" | null;
+type DialogId = "set" | "layers" | "remix" | "upscale" | "reframe" | "download" | "collection" | "report" | "delete" | "product" | null;
 
 export function ImagePage({ id }: { id: string }) {
   const q = useQuery({ queryKey: qk.image(id), queryFn: () => getImage(id), retry: false });
@@ -164,6 +167,12 @@ export function ImagePage({ id }: { id: string }) {
           <ActionButton onClick={() => setDialog("reframe")} icon={<Crop className="size-4" />}>
             Reframe
           </ActionButton>
+          <ActionButton onClick={() => setDialog("set")} icon={<LayoutGrid className="size-4" />}>
+            Matching set
+          </ActionButton>
+          <ActionButton onClick={() => setDialog("layers")} icon={<Layers className="size-4" />}>
+            Editable layers
+          </ActionButton>
           <ActionButton onClick={() => setDialog("download")} icon={<Download className="size-4" />}>
             Download
           </ActionButton>
@@ -189,6 +198,8 @@ export function ImagePage({ id }: { id: string }) {
       </aside>
 
       <ProductDialog open={dialog === "product"} onClose={() => setDialog(null)} image={image} />
+      {dialog === "set" && <SetDialog onClose={() => setDialog(null)} image={image} />}
+      {dialog === "layers" && <LayersDialog onClose={() => setDialog(null)} image={image} />}
       <RemixDialog open={dialog === "remix"} onClose={() => setDialog(null)} image={image} onStarted={(g) => started(g, "Remix")} onError={fail} />
       <UpscaleDialog open={dialog === "upscale"} onClose={() => setDialog(null)} image={image} onStarted={(g) => started(g, "Upscale")} onError={fail} />
       <ReframeDialog open={dialog === "reframe"} onClose={() => setDialog(null)} image={image} onStarted={(g) => started(g, "Reframe")} onError={fail} />
@@ -269,6 +280,145 @@ function ProductDialog({ open, onClose, image }: { open: boolean; onClose: () =>
           </label>
         ))}
       </div>
+    </StudioDialog>
+  );
+}
+
+const setChoices = studioProducts.filter((p) => p.printIn);
+
+function SetDialog({ onClose, image }: { onClose: () => void; image: StudioImage }) {
+  const [picked, setPicked] = useState<StudioProductId[]>(["business-card", "flyer", "yard-sign", "tshirt"]);
+  const [text, setText] = useState(image.sample.text ?? "");
+  const [kitId, setKitId] = useState("");
+  const kits = useQuery({ queryKey: ["brand-kits"], queryFn: listBrandKits });
+  const m = useMutation({ mutationFn: () => createDesignSet(image.id, picked, text, kits.data?.find((k) => k.id === kitId)) });
+  const done: Design[] | undefined = m.data;
+  return (
+    <StudioDialog
+      open
+      onOpenChange={(v) => !v && onClose()}
+      title="Make a matching set"
+      description="One design per product, each laid out for its own size, trim and safe area. You can fine-tune each one in the editor."
+      footer={
+        done ? (
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
+        ) : (
+          <Button onClick={() => m.mutate()} disabled={m.isPending || picked.length === 0}>
+            {m.isPending && <Spinner />} Make {picked.length} {picked.length === 1 ? "design" : "designs"}
+          </Button>
+        )
+      }
+    >
+      {done ? (
+        <ul className="grid gap-2">
+          {done.map((d) => (
+            <li key={d.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white px-3.5 py-2.5">
+              <span className="text-[14px] font-medium text-ink">{getStudioProduct(d.product).label}</span>
+              <Link href={`/studio/editor/${d.id}`} className="text-[13px] font-semibold text-ink underline underline-offset-2">
+                Open in editor
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="space-y-4">
+          <fieldset>
+            <legend className="mb-1.5 text-[13px] font-semibold text-ink">Products</legend>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              {setChoices.map((p) => (
+                <label key={p.id} className={clsx("flex cursor-pointer items-center gap-2.5 rounded-lg border bg-white px-3 py-2", picked.includes(p.id) ? "border-ink ring-1 ring-ink" : "border-line")}>
+                  <input
+                    type="checkbox"
+                    checked={picked.includes(p.id)}
+                    onChange={() => setPicked((x) => (x.includes(p.id) ? x.filter((y) => y !== p.id) : [...x, p.id]))}
+                    className="accent-[var(--color-ink)]"
+                  />
+                  <span className="flex-1 text-[13.5px] font-medium text-ink">{p.label}</span>
+                  <span className="text-[11.5px] text-muted">
+                    {p.printIn!.w} × {p.printIn!.h} in
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="block">
+            <span className="mb-1 block text-[13px] font-semibold text-ink">Headline</span>
+            <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Harbor & Pine Coffee" className="h-10 text-[14px]" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[13px] font-semibold text-ink">Brand kit</span>
+            <Select value={kitId} onChange={(e) => setKitId(e.target.value)} className="h-10 text-[14px]">
+              <option value="">None</option>
+              {kits.data?.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
+                </option>
+              ))}
+            </Select>
+            {kits.data?.length === 0 && (
+              <Hint>
+                No brand kit yet.{" "}
+                <Link href="/studio/brand" className="font-semibold text-ink underline underline-offset-2">
+                  Make one from your website
+                </Link>
+              </Hint>
+            )}
+          </label>
+          {m.error && <ErrorBox title="Couldn't make the set">{(m.error as Error).message}</ErrorBox>}
+        </div>
+      )}
+    </StudioDialog>
+  );
+}
+
+function LayersDialog({ onClose, image }: { onClose: () => void; image: StudioImage }) {
+  const router = useRouter();
+  const [product, setProduct] = useState<StudioProductId>(image.product === "canvas" ? "flyer" : image.product);
+  const m = useMutation({ mutationFn: () => splitIntoLayers(image.id, product) });
+  const done: LayerSplit | undefined = m.data;
+  return (
+    <StudioDialog
+      open
+      onOpenChange={(v) => !v && onClose()}
+      title="Make layers editable"
+      description="We split the image into background, logo and text, so you can change words and move parts in the editor."
+      footer={
+        done ? (
+          <Button onClick={() => router.push(`/studio/editor/${done.design.id}`)}>Open in editor</Button>
+        ) : (
+          <Button onClick={() => m.mutate()} disabled={m.isPending}>
+            {m.isPending && <Spinner />} {m.isPending ? "Finding layers…" : "Find layers"}
+          </Button>
+        )
+      }
+    >
+      {done ? (
+        <div className="space-y-3">
+          <ul className="space-y-1.5">
+            {done.found.map((f) => (
+              <li key={f} className="rounded-md border border-line bg-white px-3 py-2 text-[13.5px] text-ink">
+                {f}
+              </li>
+            ))}
+          </ul>
+          <Hint>Sample result. Real text and logo detection comes with the backend. Check every word before you approve.</Hint>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-[13px] font-semibold text-ink">Put it on</p>
+          <div className="grid gap-1.5">
+            {setChoices.map((p) => (
+              <label key={p.id} className={clsx("flex cursor-pointer items-center gap-3 rounded-lg border bg-white px-3.5 py-2", product === p.id ? "border-ink ring-1 ring-ink" : "border-line")}>
+                <input type="radio" name="layers-product" checked={product === p.id} onChange={() => setProduct(p.id)} className="accent-[var(--color-ink)]" />
+                <span className="flex-1 text-[14px] font-medium text-ink">{p.label}</span>
+              </label>
+            ))}
+          </div>
+          <Hint>Works best on flyers, logos and graphics. Photos may not split cleanly.</Hint>
+        </div>
+      )}
     </StudioDialog>
   );
 }

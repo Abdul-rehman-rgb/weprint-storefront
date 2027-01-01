@@ -4,17 +4,19 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowUp, Bold, CheckCircle2, Eye, EyeOff, ImagePlus, Italic, Redo2, Trash2, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { getStudioProduct } from "@/lib/studio";
+import { checkDesign, printRuleSets, pxToPt } from "@/lib/printCheck";
 import { canvasSize, getDesign, markUsed, newLayerId, saveDesign } from "@/services/designs";
 import { listImages } from "@/services/library";
-import type { Design, Layer, TextLayer } from "@/types/studio";
+import type { Design, Layer, PrintCheckFix, TextLayer } from "@/types/studio";
 import { Button } from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { ErrorBox, Segmented, Slider, Spinner, toast } from "./controls";
 import { ImagePicker } from "./ImagePicker";
+import { PrintCheckPanel } from "./PrintCheckPanel";
 import { SampleArt } from "./SampleArt";
 import { qk } from "./StudioShell";
 
@@ -25,7 +27,7 @@ const presets: { label: string; text: string; size: number; style: TextLayer["fo
   { label: "Title", text: "Owner", size: 16, style: "normal" },
   { label: "Phone", text: "(201) 555-0142", size: 16, style: "normal" },
   { label: "Email", text: "dana@harborandpine.co", size: 15, style: "normal" },
-  { label: "Address", text: "214 Market Street, Saddle Brook, NJ 07663", size: 14, style: "normal" },
+  { label: "Address", text: "214 Market Street, Saddle Brook, NJ 07663", size: 15, style: "normal" },
   { label: "Headline", text: "Grand opening", size: 48, style: "bold" },
 ];
 
@@ -54,12 +56,13 @@ function Editor({ initial }: { initial: Design }) {
   const [guides, setGuides] = useState(true);
   const [picker, setPicker] = useState(false);
   const [saved, setSaved] = useState<"saved" | "saving" | "dirty">("saved");
+  const [rulesId, setRulesId] = useState(printRuleSets[0].id);
   const latest = useRef(design);
   useEffect(() => {
     latest.current = design;
   }, [design]);
 
-  const size = canvasSize(design.product);
+  const size = useMemo(() => canvasSize(design.product), [design.product]);
   const product = getStudioProduct(design.product);
   const images = useQuery({ queryKey: ["editor-images"], queryFn: async () => [...(await listImages({ tab: "generations", q: "", sort: "newest" })), ...(await listImages({ tab: "uploads", q: "", sort: "newest" }))] });
 
@@ -141,7 +144,11 @@ function Editor({ initial }: { initial: Design }) {
       side,
       text: p.text,
       x: size.safe + size.bleed + 8,
-      y: Math.max(size.safe + size.bleed + 8, ...sideLayers.flatMap((x) => (x.kind === "text" ? [x.y + x.fontSize * 1.3 * Math.max(1, x.text.split("\n").length) + 6] : []))),
+      // below the lowest text, but never past the safe area
+      y: Math.min(
+        size.h - size.safe - size.bleed - p.size * 1.2 - 4,
+        Math.max(size.safe + size.bleed + 8, ...sideLayers.flatMap((x) => (x.kind === "text" ? [x.y + x.fontSize * 1.3 * Math.max(1, x.text.split("\n").length) + 6] : []))),
+      ),
       width: Math.min(size.w - 2 * (size.safe + size.bleed) - 16, p.text.length * p.size * 0.6),
       rotation: 0,
       fontSize: p.size,
@@ -162,7 +169,24 @@ function Editor({ initial }: { initial: Design }) {
     commit(arr);
   };
 
-  const textOutsideSafe = size.bleed > 0 && sideLayers.some((l) => l.kind === "text" && (l.x < size.safe + size.bleed || l.y < size.safe + size.bleed || l.x + l.width > size.w - size.safe - size.bleed || l.y + l.fontSize * 1.2 > size.h - size.safe - size.bleed));
+  const rules = printRuleSets.find((r) => r.id === rulesId) ?? printRuleSets[0];
+  const checks = useMemo(() => checkDesign(design, images.data ?? [], size, rules), [design, images.data, size, rules]);
+  const blocking = checks.some((c) => c.level === "fail");
+
+  const applyFix = (f: PrintCheckFix) => {
+    if (f.kind === "upscale") return;
+    const l = design.layers.find((x) => x.id === f.layerId);
+    if (!l) return;
+    if (f.kind === "fill") update(l.id, { x: 0, y: 0, width: size.w, height: size.h, rotation: 0 });
+    if (f.kind === "minSize") update(l.id, { fontSize: f.fontSize });
+    if (f.kind === "moveInside" && l.kind === "text") {
+      const inner = size.bleed + size.safe + 2;
+      const width = Math.min(l.width, size.w - 2 * inner);
+      const height = l.fontSize * 1.2 * l.text.split("\n").length;
+      update(l.id, { width, rotation: 0, x: Math.min(Math.max(l.x, inner), size.w - inner - width), y: Math.min(Math.max(l.y, inner), size.h - inner - height) });
+    }
+    setSelected(l.id);
+  };
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
@@ -282,7 +306,7 @@ function Editor({ initial }: { initial: Design }) {
                 ))}
               </Select>
             </label>
-            <Slider label="Size" value={sel.fontSize} min={6} max={120} onChange={(v) => update(sel.id, { fontSize: v })} format={(v) => `${v} pt`} />
+            <Slider label="Size" value={sel.fontSize} min={6} max={120} onChange={(v) => update(sel.id, { fontSize: v })} format={(v) => `${Math.round(pxToPt(v, size.pxPerIn) * 10) / 10} pt`} />
             <div className="flex items-center gap-2">
               <input type="color" aria-label="Text colour" value={sel.fill} onChange={(e) => update(sel.id, { fill: e.target.value })} className="size-9 rounded-md border border-line bg-white p-0.5" />
               <Tool label="Bold" dark onClick={() => update(sel.id, { fontStyle: sel.fontStyle === "bold" ? "normal" : "bold" })} on={sel.fontStyle === "bold"}>
@@ -321,11 +345,12 @@ function Editor({ initial }: { initial: Design }) {
           <p className="text-[13px] leading-relaxed text-muted">Select a layer to change it. Put names, phone numbers and addresses in text layers so they print sharp.</p>
         )}
 
-        <div className="mt-6 space-y-2 border-t border-line pt-4">
-          {textOutsideSafe && <p className="rounded-md bg-gold/25 px-3 py-2 text-[12.5px] text-ink">Some text is outside the safe area and may be cut off.</p>}
-          <Button size="lg" className="w-full" disabled={approve.isPending || design.layers.length === 0} onClick={() => approve.mutate()}>
+        <div className="mt-6 space-y-3 border-t border-line pt-4">
+          {product.printIn && <PrintCheckPanel checks={checks} rulesId={rulesId} onRules={setRulesId} onFix={applyFix} />}
+          <Button size="lg" className="w-full" disabled={approve.isPending || design.layers.length === 0 || blocking} onClick={() => approve.mutate()}>
             {approve.isPending ? <Spinner /> : <CheckCircle2 className="size-4" />} Approve design
           </Button>
+          {blocking && <p className="text-[12px] font-medium text-berry">Fix the items marked “must fix” to approve.</p>}
           <p className="text-[12px] text-muted">Next you choose quantity and paper. Our team checks every file and sends a proof before printing.</p>
         </div>
       </aside>
