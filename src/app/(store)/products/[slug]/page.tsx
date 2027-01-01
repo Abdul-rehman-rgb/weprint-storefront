@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getCategory, getProduct, products, productsIn } from "@/lib/catalog";
 import { Breadcrumbs, Container } from "@/components/ui/Misc";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: p?.name ?? "Product", description: p?.summary };
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+async function ProductContent({ params }: { params: Promise<{ slug: string }> }) {
   const product = getProduct((await params).slug);
   if (!product) notFound();
   const cat = getCategory(product.category)!;
@@ -43,5 +44,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </Container>
       </section>
     </>
+  );
+}
+
+export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense fallback={<div className="min-h-[80vh]" />}>
+      <ProductContent params={params} />
+    </Suspense>
   );
 }

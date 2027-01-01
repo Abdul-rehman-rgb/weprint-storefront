@@ -9,6 +9,7 @@ import { PrintConfigurator } from "@/components/product/PrintConfigurator";
 import { ApparelConfigurator } from "@/components/product/ApparelConfigurator";
 import { QuoteForm } from "@/components/product/QuoteForm";
 import { fromPrice } from "@/components/product/ProductCard";
+import { DesignWithAi } from "@/components/product/DesignWithAi";
 
 export function ProductView({ product, tone }: { product: Product; tone: string }) {
   const [color, setColor] = useState(product.kind === "apparel" ? product.colors[0].id : "");
@@ -76,6 +77,7 @@ export function ProductView({ product, tone }: { product: Product; tone: string 
         </ul>
 
         <div className="mt-7">
+          {product.kind !== "quote" && <DesignWithAi slug={product.slug} />}
           {product.kind === "print" && <PrintConfigurator product={product} />}
           {product.kind === "apparel" && <ApparelConfigurator product={product} color={color} onColor={setColor} />}
           {product.kind === "quote" && (

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { Boxes, ExternalLink, FileText, LayoutDashboard, Package, Plug, RotateCcw, Users } from "lucide-react";
+import { Boxes, ExternalLink, FileText, LayoutDashboard, Package, Plug, RotateCcw, Sparkles, Users } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { adminStatus, statusMeta } from "@/lib/admin";
 
@@ -21,6 +21,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: "/admin/products", label: "Products", icon: Boxes },
     { href: "/admin/customers", label: "Customers", icon: Users },
     { href: "/admin/vendors", label: "Vendors", icon: Plug },
+    { href: "/admin/ai-usage", label: "AI usage", icon: Sparkles },
   ];
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 

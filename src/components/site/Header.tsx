@@ -66,7 +66,7 @@ export function Header() {
       </div>
 
       <div className="border-b border-white/10 bg-ink text-paper-50">
-        <Container className="flex h-[72px] items-center gap-6">
+        <Container className="flex h-[72px] items-center gap-4 xl:gap-6">
           <button
             className="-ml-2 grid size-10 place-items-center rounded-md hover:bg-white/10 lg:hidden"
             onClick={() => setMobileOpen(true)}
@@ -79,13 +79,13 @@ export function Header() {
             <Image src="/brand/weprint-logo.png" alt="WePrint Marketing" width={124} height={50} priority className="h-[46px] w-auto" />
           </Link>
 
-          <nav aria-label="Main" className="ml-4 hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main" className="hidden items-center gap-0.5 lg:flex xl:ml-4 xl:gap-1">
             <div ref={shopRef} className="relative">
               <button
                 onClick={() => setShopOpen((v) => !v)}
                 aria-expanded={shopOpen}
                 className={clsx(
-                  "flex h-10 items-center gap-1.5 rounded-md px-3 text-[14px] font-medium hover:bg-white/10",
+                  "flex h-10 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[14px] font-medium hover:bg-white/10 xl:px-3",
                   shopOpen && "bg-white/10",
                 )}
               >
@@ -99,7 +99,7 @@ export function Header() {
                 key={c.slug}
                 href={`/shop/${c.slug}`}
                 className={clsx(
-                  "flex h-10 items-center rounded-md px-3 text-[14px] font-medium text-paper-50/85 hover:bg-white/10 hover:text-white",
+                  "flex h-10 items-center whitespace-nowrap rounded-md px-2.5 text-[14px] font-medium text-paper-50/85 hover:bg-white/10 hover:text-white xl:px-3",
                   pathname.startsWith(`/shop/${c.slug}`) && "text-white underline decoration-gold decoration-2 underline-offset-[10px]",
                 )}
               >
@@ -110,8 +110,14 @@ export function Header() {
 
           <div className="ml-auto flex items-center gap-1">
             <Link
+              href="/studio"
+              className="mr-1 hidden h-10 items-center whitespace-nowrap rounded-md bg-poppy px-4 text-[14px] font-semibold text-white hover:bg-poppy-700 xl:flex"
+            >
+              Design Studio
+            </Link>
+            <Link
               href="/quote"
-              className="mr-2 hidden h-10 items-center rounded-md border border-white/25 px-4 text-[14px] font-semibold hover:border-white/60 xl:flex"
+              className="mr-2 hidden h-10 items-center whitespace-nowrap rounded-md border border-white/25 px-4 text-[14px] font-semibold hover:border-white/60 2xl:flex"
             >
               Request a quote
             </Link>
@@ -157,6 +163,7 @@ export function Header() {
                 ))}
               </ul>
               <ul className="mt-6 space-y-3 text-[15px] text-ink">
+                <li><Link href="/studio">Design Studio (AI)</Link></li>
                 <li><Link href="/quote">Request a quote</Link></li>
                 <li><Link href="/track">Track an order</Link></li>
                 <li><Link href="/account">Account</Link></li>

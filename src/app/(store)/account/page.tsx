@@ -1,55 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, LogOut, Package } from "lucide-react";
+import { ArrowRight, LogOut, Package, Settings, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { money } from "@/lib/pricing";
 import { longDate } from "@/lib/dates";
 import { Badge, Container } from "@/components/ui/Misc";
-import { Field, Input } from "@/components/ui/Field";
+import { SignInForm } from "@/components/auth/AuthForms";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { stageLabel } from "@/components/site/OrderTimeline";
 
 export default function AccountPage() {
-  const { user, signIn, signOut, orders, ready } = useStore();
-  const [email, setEmail] = useState("dana@harborandpine.co");
-  const [pw, setPw] = useState("••••••••••");
-  const [err, setErr] = useState("");
+  const { user, signOut, orders, ready } = useStore();
 
   if (!ready) return <div className="min-h-[60vh]" />;
 
   if (!user)
     return (
-      <Container className="grid min-h-[70vh] place-items-center py-14">
-        <div className="w-full max-w-[420px]">
-          <h1 className="font-display text-[34px] font-bold tracking-[-0.02em] text-ink">Sign in</h1>
-          <p className="mt-2 text-[15px] text-muted">Track orders, approve proofs and reorder in a click.</p>
-          <form
-            className="mt-7 space-y-4"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!/^\S+@\S+\.\S+$/.test(email)) return setErr("Enter a valid email");
-              if (pw.length < 4) return setErr("Enter your password");
-              signIn({ name: "Dana Whitfield", email, company: "Harbor & Pine Coffee" });
-            }}
-          >
-            <Field id="email" label="Email">
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-            </Field>
-            <Field id="pw" label="Password" hint={<span className="underline underline-offset-2">Forgot password?</span>} error={err || undefined}>
-              <Input id="pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
-            </Field>
-            <Button type="submit" size="lg" className="w-full">
-              Sign in
-            </Button>
-          </form>
-          <p className="mt-5 rounded-md bg-paper px-3.5 py-2.5 text-[13px] text-muted">
-            Prototype: the demo account is filled in. Press Sign in to continue.
-          </p>
-        </div>
-      </Container>
+      <Suspense fallback={<div className="min-h-[70vh]" />}>
+        <SignInForm />
+      </Suspense>
     );
 
   const open = orders.filter((o) => o.stage < 5);
@@ -62,9 +33,17 @@ export default function AccountPage() {
           <p className="text-sm text-muted">{user.company}</p>
           <h1 className="font-display text-[36px] font-bold tracking-[-0.02em] text-ink">Hi, {user.name.split(" ")[0]}</h1>
         </div>
-        <Button variant="outline" size="sm" onClick={signOut}>
-          <LogOut className="size-4" /> Sign out
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href="/studio" size="sm">
+            <Sparkles className="size-4" /> Design Studio
+          </ButtonLink>
+          <ButtonLink href="/account/settings" variant="outline" size="sm">
+            <Settings className="size-4" /> Settings
+          </ButtonLink>
+          <Button variant="outline" size="sm" onClick={signOut}>
+            <LogOut className="size-4" /> Sign out
+          </Button>
+        </div>
       </div>
 
       {proof.length > 0 && (

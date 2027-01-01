@@ -10,6 +10,7 @@ import { useStore } from "@/lib/store";
 import { OptionCards } from "@/components/ui/OptionCards";
 import { Button } from "@/components/ui/Button";
 import { ArtworkUpload, type Artwork } from "./ArtworkUpload";
+import { useAttachedDesign } from "./DesignWithAi";
 
 export function PrintConfigurator({ product }: { product: PrintProduct }) {
   const { addToCart } = useStore();
@@ -18,6 +19,7 @@ export function PrintConfigurator({ product }: { product: PrintProduct }) {
   );
   const [qtyIndex, setQtyIndex] = useState(Math.min(2, product.quantities.length - 1));
   const [artwork, setArtwork] = useState<Artwork>(null);
+  useAttachedDesign(setArtwork);
   const [added, setAdded] = useState(false);
 
   const price = printPrice(product, qtyIndex, selected);

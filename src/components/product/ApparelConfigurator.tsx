@@ -10,6 +10,7 @@ import { useStore } from "@/lib/store";
 import { OptionCards } from "@/components/ui/OptionCards";
 import { Button } from "@/components/ui/Button";
 import { ArtworkUpload, type Artwork } from "./ArtworkUpload";
+import { useAttachedDesign } from "./DesignWithAi";
 
 export function ApparelConfigurator({
   product,
@@ -32,6 +33,7 @@ export function ApparelConfigurator({
   const [locs, setLocs] = useState<string[]>([product.slug.includes("cap") || product.slug.includes("beanie") ? "front" : product.slug.includes("polo") ? "left-chest" : "front"]);
   const [inks, setInks] = useState(2);
   const [artwork, setArtwork] = useState<Artwork>(null);
+  useAttachedDesign(setArtwork);
   const [added, setAdded] = useState(false);
 
   const headwear = product.sizes.length === 1;
